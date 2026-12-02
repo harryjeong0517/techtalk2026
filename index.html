@@ -62,6 +62,20 @@ body.is-demo #app{padding-top:40px}
 .pill.open{background:#DDF3EA;color:var(--ok)}
 .pill.closed{background:#F8E1DE;color:var(--bad)}
 .pill.result{background:#E6E2F8;color:#4A3BB0}
+.cat-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.cat-it{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto 52px;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;min-height:48px;color:var(--ink)}
+.cat-it:hover{border-color:#9DB3C6}
+.cat-it .dot{width:11px;height:11px;border-radius:50%;border:2px solid #9DB3C6}
+.cat-it .t{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-it .now{font-size:12px;font-weight:800;color:var(--brand-ink);white-space:nowrap}
+.cat-it .v{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;text-align:right}
+.cat-it.on{border-color:var(--brand);background:#E8F5FC;box-shadow:0 0 0 3px rgba(0,155,223,.16)}
+.cat-it.on .dot{background:var(--brand);border-color:var(--brand)}
+.live h3{font-size:14px;margin:16px 0 8px;font-weight:800}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:700;color:var(--ink-2);min-height:34px}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tab.add{border-style:dashed}
 
 /* ---------- 관리자 ---------- */
 .adm{max-width:1180px;margin:0 auto;padding:20px 16px 96px}
@@ -132,6 +146,8 @@ body.is-demo #app{padding-top:40px}
   .cand .d{grid-column:2 / 4}
   .link-row{grid-template-columns:1fr auto auto}
   .link-row > span{grid-column:1 / -1}
+  .cat-it{grid-template-columns:auto minmax(0,1fr) auto}
+  .cat-it .now,.cat-it .v{display:none}
 }
 
 /* ---------- 메인 화면(프로젝터): 왼쪽 키비주얼+QR / 오른쪽 결과 패널 ---------- */
@@ -166,6 +182,8 @@ body.is-demo #app{padding-top:40px}
 @keyframes pulse{50%{opacity:.25}}
 .sr h1{font-family:var(--tfont);font-synthesis:none;font-size:calc(var(--u)*3.65*var(--tscale,1));font-weight:800;letter-spacing:var(--tls,-.04em);line-height:1.08;margin:calc(var(--u)*.7) 0 0;text-wrap:balance}
 .sr .qn{font-size:calc(var(--u)*1.35);color:var(--pdim);font-weight:600;margin:calc(var(--u)*.5) 0 0}
+.sr.swap > h1,.sr.swap > .qn,.sr.swap > .body{animation:swap .5s both}
+@keyframes swap{from{opacity:0;transform:translateY(calc(var(--u)*.9))}}
 .sr .body{flex:1 1 0;min-height:0;margin-top:calc(var(--u)*1.5);position:relative;display:flex;flex-direction:column}
 .scr-list{position:absolute;inset:0}
 .row{position:absolute;left:0;top:0;display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;align-items:center;column-gap:1.1em;
@@ -260,6 +278,7 @@ body.is-demo #app{padding-top:40px}
 .v-tt{padding:16px 20px 4px}
 .v-tt.nokv{padding-top:30px}
 .v-tt img{height:26px;width:auto;max-width:150px;object-fit:contain;display:block;margin-bottom:16px}
+.v-ev{font-size:12.5px;font-weight:800;opacity:.72;margin-bottom:4px}
 .v-tt h1{margin:0;font-family:var(--tfont);font-synthesis:none;font-size:calc(27px*var(--tscale,1));font-weight:800;letter-spacing:var(--tls,-.03em);line-height:1.22;text-wrap:balance}
 .v-tt p{margin:5px 0 0;font-size:14px;font-weight:600;opacity:.72}
 .v-body{padding:10px 16px 124px;display:flex;flex-direction:column;gap:8px}
@@ -405,35 +424,47 @@ function useFont(key){
 var STATUS = { ready: '투표 대기', open: '투표 진행 중', closed: '투표 마감', result: '결과 발표' };
 var INK = '#0A0E1A';
 
-function defaultConfig(title){
-  return {
-    title: title || '새 투표',
-    question: '가장 마음에 드는 후보에 투표해 주세요',
-    qrNote: 'QR 찍고 투표하세요',
-    maxChoices: 1,
+function newCat(title){
+  return { id: uid(), title: title || '', question: '가장 마음에 드는 후보에 투표해 주세요', maxChoices: 1,
     candidates: [
       { id: uid(), name: '후보 1', desc: '', img: '' },
       { id: uid(), name: '후보 2', desc: '', img: '' },
       { id: uid(), name: '후보 3', desc: '', img: '' }
-    ],
+    ] };
+}
+/* 투표(행사) 하나 = QR 하나. 그 안에 부문(categories)이 하나 이상 있고, 부문마다 후보가 있다. */
+function defaultConfig(title){
+  return {
+    title: title || '새 투표',
+    qrNote: 'QR 찍고 투표하세요',
+    categories: [newCat('')],
     theme: { accent: '#009BDF', bg: '#0B1B2B', tone: 'auto', panel: 'auto' },
     keyVisual: '', keyVisualSm: '', kvSmCustom: false, logo: '',
     titleFont: 'default', reveal: 'takeover', phoneResult: true,
     sortLive: true, showPercent: true
   };
 }
+function normCat(x, i){
+  var cands = Array.isArray(x.candidates) ? x.candidates : [];
+  return {
+    id: String(x.id || ('cat' + (i + 1))), title: String(x.title == null ? '' : x.title), question: String(x.question == null ? '' : x.question),
+    maxChoices: Math.max(1, Math.min(10, parseInt(x.maxChoices, 10) || 1)),
+    candidates: cands.filter(function(c){ return c && c.id; }).map(function(c){
+      return { id: String(c.id), name: String(c.name || ''), desc: String(c.desc || ''), img: safeImg(c.img) };
+    })
+  };
+}
 function normalize(c){
   var d = defaultConfig(''), o = (c && typeof c === 'object') ? c : {};
   var t = o.theme || {};
-  var cands = Array.isArray(o.candidates) ? o.candidates : [];
+  var cats = Array.isArray(o.categories) ? o.categories.filter(function(x){ return x && typeof x === 'object'; }).map(normCat) : null;
+  // 부문이 없던 예전 투표는 부문 1개짜리로 읽는다
+  if (!cats) cats = [normCat({ id: 'main', title: '', question: o.question, maxChoices: o.maxChoices, candidates: o.candidates }, 0)];
+  if (!cats.length) cats = [normCat({ id: 'main' }, 0)];
   return {
     title: String(o.title == null ? '' : o.title),
-    question: String(o.question == null ? '' : o.question),
     qrNote: String(o.qrNote == null ? d.qrNote : o.qrNote),
-    maxChoices: Math.max(1, Math.min(10, parseInt(o.maxChoices, 10) || 1)),
-    candidates: cands.filter(function(x){ return x && x.id; }).map(function(x){
-      return { id: String(x.id), name: String(x.name || ''), desc: String(x.desc || ''), img: safeImg(x.img) };
-    }),
+    categories: cats,
     theme: {
       accent: isHex(t.accent) ? t.accent : d.theme.accent,
       bg: isHex(t.bg) ? t.bg : d.theme.bg,
@@ -446,6 +477,30 @@ function normalize(c){
     sortLive: o.sortLive !== false, showPercent: o.showPercent !== false
   };
 }
+/* 진행 상태: current = 화면에 띄운 부문, cats = 부문별 상태·회차, cv = 설정 버전.
+   서버 응답을 한 모양으로 맞춘다 (업데이트 스크립트를 아직 안 돌린 서버의 예전 모양도 읽는다). */
+function shapeState(o){
+  if (o && o.state && typeof o.state === 'object') return { current: o.state.current || '', cats: o.state.cats || {}, cv: o.state.cv || 1 };
+  if (o && o.status) return { current: 'main', cats: { main: { status: o.status, round: o.round || 1 } }, cv: o.version || 1 };
+  return { current: '', cats: {}, cv: 1 };
+}
+function shapePoll(p){ return p ? { id: p.id, config: normalize(p.config), state: shapeState(p), version: p.version, legacy: !(p.state && typeof p.state === 'object') } : null; }
+function shapeStatus(s){ return s ? { state: shapeState(s), version: s.version } : null; }
+function shapeResults(r){
+  if (!r) return null;
+  var legacy = typeof r.voters === 'number';
+  return { state: shapeState(r), version: r.version, counts: legacy ? { main: r.counts || {} } : (r.counts || {}), voters: legacy ? { main: r.voters } : (r.voters || {}) };
+}
+function catSt(state, id){
+  var c = (state && state.cats && state.cats[id]) || {};
+  return { status: STATUS[c.status] ? c.status : 'ready', round: c.round || 1 };
+}
+function curCat(cfg, state){
+  var cs = cfg.categories, i;
+  for (i = 0; i < cs.length; i++) if (cs[i].id === (state && state.current)) return cs[i];
+  return cs[0];
+}
+function catName(cfg, cat){ return cat.title || cfg.title; }
 /* 색 계산: 키비주얼 바탕색(--edge) 위 글자색, 결과 패널 톤, 포인트 컬러 위 글자색 */
 function applyTheme(el, cfg){
   var t = cfg.theme, LB = lum(t.bg), LA = lum(t.accent), set = function(k, v){ el.style.setProperty(k, v); };
@@ -467,8 +522,8 @@ function applyTheme(el, cfg){
   el.style.colorScheme = pdark ? 'dark' : 'light';
 }
 /* 순위 계산: 득표순, 동점은 같은 순위 */
-function tally(cfg, counts){
-  var arr = cfg.candidates.map(function(cd, i){ return { cd: cd, id: cd.id, i: i, n: (counts && counts[cd.id]) || 0 }; });
+function tally(cat, counts){
+  var arr = cat.candidates.map(function(cd, i){ return { cd: cd, id: cd.id, i: i, n: (counts && counts[cd.id]) || 0 }; });
   var by = arr.slice().sort(function(a, b){ return b.n - a.n || a.i - b.i; }), total = 0;
   by.forEach(function(x, k){ x.rank = (k > 0 && by[k - 1].n === x.n) ? by[k - 1].rank : k + 1; total += x.n; });
   var max = by.length ? by[0].n : 0;
@@ -559,29 +614,37 @@ var realApi = {
   getPoll:     function(id, lite){ return rpc('qv_get_poll', { p_id: id, p_lite: !!lite }); },
   getStatus:   function(id){ return rpc('qv_get_status', { p_id: id }); },
   getResults:  function(id){ return rpc('qv_get_results', { p_id: id }); },
-  castVote:    function(id, dev, ch){ return rpc('qv_cast_vote', { p_id: id, p_device: dev, p_choices: ch }); },
+  castVote:    function(id, cat, dev, ch){
+    return rpc('qv_cast_vote', { p_id: id, p_cat: cat, p_device: dev, p_choices: ch }).catch(function(e){
+      if (cat === 'main' && /Could not find the function|PGRST202|does not exist/.test((e && e.message) || '')) return rpc('qv_cast_vote', { p_id: id, p_device: dev, p_choices: ch });
+      throw e;
+    });
+  },
   adminList:   function(pw){ return rpc('qv_admin_list', { p_pw: pw }); },
   adminSave:   function(pw, id, cfg){ return rpc('qv_admin_save', { p_pw: pw, p_id: id, p_config: cfg }); },
-  adminStatus: function(pw, id, s){ return rpc('qv_admin_status', { p_pw: pw, p_id: id, p_status: s }); },
-  adminReset:  function(pw, id){ return rpc('qv_admin_reset', { p_pw: pw, p_id: id }); },
+  adminShow:   function(pw, id, cat){ return rpc('qv_admin_show', { p_pw: pw, p_id: id, p_cat: cat }); },
+  adminStatus: function(pw, id, cat, s){ return rpc('qv_admin_status', { p_pw: pw, p_id: id, p_cat: cat, p_status: s }); },
+  adminReset:  function(pw, id, cat){ return rpc('qv_admin_reset', { p_pw: pw, p_id: id, p_cat: cat || null }); },
   adminDelete: function(pw, id){ return rpc('qv_admin_delete', { p_pw: pw, p_id: id }); }
 };
 
 /* ================= 데이터 연결: 데모(이 브라우저 안) ================= */
-var DEMO_KEY = 'qv-demo-v1';
+var DEMO_KEY = 'qv-demo-v2';
 function demoSeed(){
-  var cfg = defaultConfig('예시 · 올해의 베스트 팀');
-  cfg.question = '가장 인상 깊었던 팀에 투표해 주세요 (예시 데이터)';
-  cfg.candidates = [
-    { id: 'c-a', name: '예시 A팀', desc: '신규 고객 온보딩 개선', img: '' },
-    { id: 'c-b', name: '예시 B팀', desc: '사내 업무 자동화', img: '' },
-    { id: 'c-c', name: '예시 C팀', desc: '브랜드 캠페인', img: '' },
-    { id: 'c-d', name: '예시 D팀', desc: '파트너 프로그램', img: '' },
-    { id: 'c-e', name: '예시 E팀', desc: '데이터 플랫폼 구축', img: '' }
+  var cfg = defaultConfig('예시 · 2026 어워드');
+  function cat(id, title, names){
+    return { id: id, title: title, question: '가장 인상 깊었던 곳에 투표해 주세요 (예시 데이터)', maxChoices: 1,
+      candidates: names.map(function(n, i){ return { id: id + '-' + i, name: n[0], desc: n[1], img: '' }; }) };
+  }
+  cfg.categories = [
+    cat('team', '베스트 팀 (예시)', [['예시 A팀', '신규 고객 온보딩 개선'], ['예시 B팀', '사내 업무 자동화'], ['예시 C팀', '브랜드 캠페인'], ['예시 D팀', '파트너 프로그램']]),
+    cat('idea', '베스트 아이디어 (예시)', [['예시 아이디어 1', ''], ['예시 아이디어 2', ''], ['예시 아이디어 3', '']]),
+    cat('talk', '베스트 발표 (예시)', [['예시 발표 가', ''], ['예시 발표 나', ''], ['예시 발표 다', ''], ['예시 발표 라', '']])
   ];
-  var votes = {}, plan = { 'c-a': 34, 'c-b': 41, 'c-c': 22, 'c-d': 15, 'c-e': 27 }, i = 0;
+  var votes = {}, plan = { 'team-0': 34, 'team-1': 41, 'team-2': 22, 'team-3': 15 }, i = 0;
   Object.keys(plan).forEach(function(cid){ for (var k = 0; k < plan[cid]; k++) votes['seed-device-' + (i++)] = [cid]; });
-  return { polls: { demo: { id: 'demo', config: cfg, status: 'open', round: 1, version: 1, updated_at: new Date().toISOString() } }, votes: { demo: votes } };
+  return { polls: { demo: { id: 'demo', config: cfg, state: { current: 'team', cats: { team: { status: 'open', round: 1 } }, cv: 1 }, version: 1, updated_at: new Date().toISOString() } },
+           votes: { demo: { team: votes } } };
 }
 function demoLoad(){
   var d = null;
@@ -591,35 +654,41 @@ function demoLoad(){
   return d;
 }
 function demoSave(d){ store.set(DEMO_KEY, JSON.stringify(d)); }
+function demoTouch(d, p){ p.version++; p.updated_at = new Date().toISOString(); demoSave(d); }
+function demoCat(p, cat){ return (p.config.categories || []).filter(function(c){ return c.id === cat; })[0] || null; }
 function demoResults(d, id){
   var p = d.polls[id]; if (!p) return null;
-  var counts = {}, v = d.votes[id] || {}, voters = 0;
-  Object.keys(v).forEach(function(dev){ voters++; v[dev].forEach(function(c){ counts[c] = (counts[c] || 0) + 1; }); });
-  return { status: p.status, round: p.round, version: p.version, counts: counts, voters: voters };
+  var counts = {}, voters = {}, all = d.votes[id] || {};
+  Object.keys(all).forEach(function(cat){
+    counts[cat] = {}; voters[cat] = 0;
+    Object.keys(all[cat]).forEach(function(dev){ voters[cat]++; all[cat][dev].forEach(function(c){ counts[cat][c] = (counts[cat][c] || 0) + 1; }); });
+  });
+  return { state: p.state, version: p.version, counts: counts, voters: voters };
 }
-function later(v){ return new Promise(function(res){ setTimeout(function(){ res(v); }, 30); }); }
+function later(v){ return new Promise(function(res){ setTimeout(function(){ res(v === undefined ? v : clone(v)); }, 30); }); }
 var demoApi = {
   getPoll: function(id, lite){
     var p = demoLoad().polls[id]; if (!p) return later(null);
     p = clone(p); if (lite) delete p.config.keyVisual;
-    return later({ id: p.id, config: p.config, status: p.status, round: p.round, version: p.version });
+    return later({ id: p.id, config: p.config, state: p.state, version: p.version });
   },
   getStatus: function(id){
     var p = demoLoad().polls[id];
-    return later(p ? { status: p.status, round: p.round, version: p.version } : null);
+    return later(p ? { state: p.state, version: p.version } : null);
   },
   getResults: function(id){ return later(demoResults(demoLoad(), id)); },
-  castVote: function(id, dev, ch){
+  castVote: function(id, cat, dev, ch){
     var d = demoLoad(), p = d.polls[id];
     if (!p) return later('notfound');
-    if (p.status !== 'open') return later('closed');
-    var ids = (p.config.candidates || []).map(function(c){ return c.id; });
-    var max = Math.max(1, parseInt(p.config.maxChoices, 10) || 1);
+    var c = demoCat(p, cat); if (!c) return later('invalid');
+    if (catSt(p.state, cat).status !== 'open') return later('closed');
+    var ids = (c.candidates || []).map(function(x){ return x.id; });
+    var max = Math.max(1, parseInt(c.maxChoices, 10) || 1);
     var uniq = ch.filter(function(x, i){ return ch.indexOf(x) === i; });
     if (!ch.length || ch.length > max || uniq.length !== ch.length || ch.some(function(x){ return ids.indexOf(x) < 0; })) return later('invalid');
-    d.votes[id] = d.votes[id] || {};
-    if (d.votes[id][dev]) return later('already');
-    d.votes[id][dev] = ch.slice();
+    d.votes[id] = d.votes[id] || {}; d.votes[id][cat] = d.votes[id][cat] || {};
+    if (d.votes[id][cat][dev]) return later('already');
+    d.votes[id][cat][dev] = ch.slice();
     demoSave(d);
     return later('ok');
   },
@@ -627,25 +696,43 @@ var demoApi = {
     var d = demoLoad();
     var list = Object.keys(d.polls).map(function(id){
       var p = d.polls[id];
-      return { id: id, title: p.config.title, status: p.status, round: p.round, updated_at: p.updated_at, voters: Object.keys(d.votes[id] || {}).length };
+      return { id: id, title: p.config.title, cats: (p.config.categories || []).length, status: catSt(p.state, p.state.current).status, updated_at: p.updated_at };
     }).sort(function(a, b){ return String(b.updated_at).localeCompare(String(a.updated_at)); });
     return later(list);
   },
   adminSave: function(pw, id, cfg){
-    var d = demoLoad(), p = d.polls[id];
-    if (p) { p.config = clone(cfg); p.version++; p.updated_at = new Date().toISOString(); }
-    else d.polls[id] = { id: id, config: clone(cfg), status: 'ready', round: 1, version: 1, updated_at: new Date().toISOString() };
-    demoSave(d);
+    var d = demoLoad(), p = d.polls[id], first = cfg.categories && cfg.categories[0] ? cfg.categories[0].id : '';
+    if (p) {
+      p.config = clone(cfg); p.state.cv = (p.state.cv || 1) + 1;
+      if (!demoCat(p, p.state.current)) p.state.current = first;
+      demoTouch(d, p);
+    } else { d.polls[id] = { id: id, config: clone(cfg), state: { current: first, cats: {}, cv: 1 }, version: 1, updated_at: new Date().toISOString() }; demoSave(d); }
     return demoApi.getPoll(id, false);
   },
-  adminStatus: function(pw, id, s){
+  adminShow: function(pw, id, cat){
     var d = demoLoad(), p = d.polls[id];
-    if (p) { p.status = s; p.version++; p.updated_at = new Date().toISOString(); demoSave(d); }
+    if (!p || !demoCat(p, cat)) return Promise.reject(new Error('QV_BAD_CAT'));
+    p.state.current = cat; demoTouch(d, p);
     return demoApi.getStatus(id);
   },
-  adminReset: function(pw, id){
+  adminStatus: function(pw, id, cat, s){
     var d = demoLoad(), p = d.polls[id];
-    if (p) { d.votes[id] = {}; p.round++; p.version++; p.updated_at = new Date().toISOString(); demoSave(d); }
+    if (!p || !demoCat(p, cat)) return Promise.reject(new Error('QV_BAD_CAT'));
+    p.state.cats = p.state.cats || {};
+    p.state.cats[cat] = { status: s, round: catSt(p.state, cat).round }; p.state.current = cat; demoTouch(d, p);
+    return demoApi.getStatus(id);
+  },
+  adminReset: function(pw, id, cat){
+    var d = demoLoad(), p = d.polls[id];
+    if (p) {
+      p.state.cats = p.state.cats || {};
+      (p.config.categories || []).forEach(function(c){
+        if (cat && cat !== c.id) return;
+        var st = catSt(p.state, c.id); p.state.cats[c.id] = { status: st.status, round: st.round + 1 };
+        if (d.votes[id]) delete d.votes[id][c.id];
+      });
+      demoTouch(d, p);
+    }
     return demoApi.getStatus(id);
   },
   adminDelete: function(pw, id){
@@ -657,20 +744,34 @@ function demoBurst(id){
   var left = 24;
   (function step(){
     var d = demoLoad(), p = d.polls[id];
-    if (!p || p.status !== 'open' || left <= 0) return;
-    var cs = p.config.candidates || []; if (!cs.length) return;
+    if (!p || left <= 0) return;
+    var cat = p.state.current, c = demoCat(p, cat);
+    if (!c || catSt(p.state, cat).status !== 'open' || !(c.candidates || []).length) return;
     var k = 1 + Math.floor(Math.random() * 3);
-    d.votes[id] = d.votes[id] || {};
+    d.votes[id] = d.votes[id] || {}; d.votes[id][cat] = d.votes[id][cat] || {};
     while (k-- > 0 && left-- > 0) {
-      var w = Math.pow(Math.random(), 1.6), c = cs[Math.floor(w * cs.length)];
-      d.votes[id]['sim-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)] = [c.id];
+      var w = Math.pow(Math.random(), 1.6), x = c.candidates[Math.floor(w * c.candidates.length)];
+      d.votes[id][cat]['sim-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)] = [x.id];
     }
     demoSave(d);
     setTimeout(step, 420);
   })();
 }
 
-var api = DEMO ? demoApi : realApi;
+/* 화면들은 항상 한 모양으로 다듬어진 응답을 받는다 */
+var rawApi = DEMO ? demoApi : realApi;
+var api = {
+  getPoll:     function(id, lite){ return rawApi.getPoll(id, lite).then(shapePoll); },
+  getStatus:   function(id){ return rawApi.getStatus(id).then(shapeStatus); },
+  getResults:  function(id){ return rawApi.getResults(id).then(shapeResults); },
+  castVote:    function(id, cat, dev, ch){ return rawApi.castVote(id, cat, dev, ch); },
+  adminList:   function(pw){ return rawApi.adminList(pw); },
+  adminSave:   function(pw, id, cfg){ return rawApi.adminSave(pw, id, cfg).then(shapePoll); },
+  adminShow:   function(pw, id, cat){ return rawApi.adminShow(pw, id, cat).then(shapeStatus); },
+  adminStatus: function(pw, id, cat, s){ return rawApi.adminStatus(pw, id, cat, s).then(shapeStatus); },
+  adminReset:  function(pw, id, cat){ return rawApi.adminReset(pw, id, cat).then(shapeStatus); },
+  adminDelete: function(pw, id){ return rawApi.adminDelete(pw, id); }
+};
 
 /* ================= 화면 전환 ================= */
 var cleanups = [];
@@ -717,8 +818,8 @@ function route(){
 /* ================= 메인 화면 ================= */
 function mountScreen(root, eid){
   var alive = true, timer = null, poll = null, res = null, rows = {}, shown = {}, voterShown = 0, failCount = 0, ro = null;
-  var lastStatus = null, mode = '', scanMode = '', resSig = '', tkTimer = null;
-  var el = h('div', { class: 'scr' }), listEl = null, scanEl, bodyEl, pillEl, lblEl, voterEl = null, connEl, winEl = null;
+  var cat = null, prevSt = {}, mode = '', scanMode = '', resSig = '', tkTimer = null;
+  var el = h('div', { class: 'scr' }), listEl = null, scanEl, bodyEl, pillEl, lblEl, h1El, qnEl, srEl, voterEl = null, connEl, winEl = null;
   cleanups.push(function(){ alive = false; clearTimeout(timer); clearTimeout(tkTimer); window.removeEventListener('resize', onResize); if (ro) ro.disconnect(); });
   window.addEventListener('resize', onResize);
 
@@ -731,7 +832,7 @@ function mountScreen(root, eid){
   /* 설정이 바뀔 때마다 뼈대를 새로 만든다 */
   function build(){
     var c = poll.config;
-    clear(root); clear(el); rows = {}; listEl = null; winEl = null; voterEl = null; mode = ''; scanMode = ''; resSig = '';
+    clear(root); clear(el); rows = {}; listEl = null; winEl = null; voterEl = null; mode = ''; scanMode = ''; resSig = ''; cat = null;
     applyTheme(el, c);
     document.title = c.title || 'QR 실시간 투표';
     var top = c.keyVisual
@@ -741,12 +842,12 @@ function mountScreen(root, eid){
     lblEl = h('span', { class: 'lbl' }, '');
     pillEl = h('span', { class: 'st' }, h('i'), h('span'));
     bodyEl = h('div', { class: 'body' });
-    var heading = c.keyVisual ? c.title : (c.question || c.title), sub = c.keyVisual ? c.question : '';
+    h1El = h('h1'); qnEl = h('p', { class: 'qn' });
     connEl = h('span', { class: 'off', style: { display: 'none' } }, '연결 재시도 중');
     el.appendChild(h('section', { class: 'sl' }, top, scanEl));
-    el.appendChild(h('section', { class: 'sr' },
-      h('header', null, (c.keyVisual && c.logo) ? h('img', { src: c.logo, alt: '' }) : null, lblEl, pillEl),
-      h('h1', null, heading), sub ? h('p', { class: 'qn' }, sub) : null, bodyEl));
+    srEl = h('section', { class: 'sr' },
+      h('header', null, (c.keyVisual && c.logo) ? h('img', { src: c.logo, alt: '' }) : null, lblEl, pillEl), h1El, qnEl, bodyEl);
+    el.appendChild(srEl);
     el.appendChild(h('div', { class: 'scr-ctl' }, connEl,
       h('button', { type: 'button', onclick: function(){
         var d = document, p;
@@ -757,6 +858,15 @@ function mountScreen(root, eid){
     if (window.ResizeObserver) { ro = new ResizeObserver(onResize); ro.observe(bodyEl); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (alive) onResize(); });
   }
+
+  /* 지금 화면에 띄운 부문의 제목·안내 문구 */
+  function setHead(){
+    var c = poll.config, kv = !!c.keyVisual;
+    var sub = (kv || cat.title) ? cat.question : '';
+    h1El.textContent = kv ? catName(c, cat) : (cat.title || cat.question || c.title);
+    qnEl.textContent = sub; qnEl.style.display = sub ? '' : 'none';
+  }
+  function counts(){ return (res && cat && res.counts[cat.id]) || {}; }
 
   /* 왼쪽 아래: 투표 중엔 QR, 마감 뒤엔 마감 도장 */
   function buildScan(kind){
@@ -776,9 +886,9 @@ function mountScreen(root, eid){
 
   /* 오른쪽 본문: 실시간 순위 / 발표 대기 / 결과 발표 */
   function buildLive(){
-    var c = poll.config, anyImg = c.candidates.some(function(x){ return x.img; });
+    var c = poll.config, anyImg = cat.candidates.some(function(x){ return x.img; });
     listEl = h('div', { class: 'scr-list', 'aria-label': '실시간 득표 현황' }); rows = {};
-    c.candidates.forEach(function(cd){
+    cat.candidates.forEach(function(cd){
       var th = null;
       if (anyImg) { th = h('div', { class: 'th' }); if (cd.img) th.style.backgroundImage = cssUrl(cd.img); else th.appendChild(h('span', null, (cd.name || '?').slice(0, 1))); }
       var r = { rk: h('div', { class: 'rk' }, ''), fill: h('div', { class: 'fill' }), num: h('span', { class: 'num' }, fmt(shown[cd.id] || 0)), pc: h('div', { class: 'pc' }, '') };
@@ -793,10 +903,10 @@ function mountScreen(root, eid){
     bodyEl.appendChild(listEl);
   }
   function buildWait(){
-    var c = poll.config, n = c.candidates.length, mask = null;
+    var n = cat.candidates.length, mask = null;
     if (n <= 10) {
       mask = h('div', { class: 'mask', style: { '--mc': String(n <= 5 ? n : Math.ceil(n / 2)) } },
-        c.candidates.map(function(cd){ return h('div', null, h('span', null, cd.name), h('b', null, '??')); }));
+        cat.candidates.map(function(cd){ return h('div', null, h('span', null, cd.name), h('b', null, '??')); }));
     }
     bodyEl.appendChild(h('div', { class: 'wait' },
       h('div', { class: 'mid' }, h('div', { class: 'dots' }, h('i'), h('i'), h('i')), h('h2', null, '집계가 끝났습니다'), h('p', null, '곧 1위를 발표합니다')), mask));
@@ -812,7 +922,7 @@ function mountScreen(root, eid){
     };
   }
   function buildResult(animate){
-    var T = tally(poll.config, res.counts), restEl = null;
+    var T = tally(cat, counts()), restEl = null;
     winEl = h('div', { class: 'win' });
     if (!T.winners.length) winEl.appendChild(h('div', { class: 'names' }, '득표가 없습니다'));
     else {
@@ -839,7 +949,7 @@ function mountScreen(root, eid){
     var c = poll.config, p = winnerParts(T, true);
     var ov = h('div', { class: 'tk', title: '누르면 닫힙니다', onclick: hide },
       c.keyVisual ? h('img', { class: 'amb', src: c.keyVisual, alt: '' }) : null, h('div', { class: 'sh' }),
-      h('div', { class: 'tki' }, h('div', { class: 'ev' }, c.title), p.tag, p.sn, p.names, p.ct));
+      h('div', { class: 'tki' }, h('div', { class: 'ev' }, c.title + (cat.title ? ' · ' + cat.title : '')), p.tag, p.sn, p.names, p.ct));
     el.appendChild(ov);
     var box = ov.querySelector('.tki'), s = 1;
     while (s > .42 && box.scrollHeight > box.clientHeight + 1) { s -= .06; p.names.style.setProperty('--ws', String(s)); }
@@ -849,7 +959,7 @@ function mountScreen(root, eid){
   }
 
   function order(){
-    var T = tally(poll.config, res && res.counts);
+    var T = tally(cat, counts());
     return { T: T, list: poll.config.sortLive ? T.by : T.all };
   }
   function layout(){
@@ -894,14 +1004,22 @@ function mountScreen(root, eid){
     layout();
   }
   function update(){
-    var st = res.status, live = st === 'ready' || st === 'open', m = live ? 'live' : (st === 'closed' ? 'wait' : 'res');
-    ['ready', 'open', 'closed', 'result'].forEach(function(s){ el.classList.toggle(s, s === st); });
+    var next = curCat(poll.config, res.state);
+    if (!cat || next.id !== cat.id) {            // 관리자가 다른 부문을 골랐다: 오른쪽 패널과 QR 영역을 그 부문으로 바꾼다
+      var first = !cat;
+      cat = next; setHead(); mode = ''; scanMode = ''; resSig = ''; voterShown = 0;
+      if (!first && !REDUCED) { srEl.classList.remove('swap'); void srEl.offsetWidth; srEl.classList.add('swap'); }
+    }
+    var st = catSt(res.state, cat.id).status, voters = res.voters[cat.id] || 0;
+    var live = st === 'ready' || st === 'open', m = live ? 'live' : (st === 'closed' ? 'wait' : 'res');
+    ['ready', 'open', 'closed', 'result'].forEach(function(x){ el.classList.toggle(x, x === st); });
     pillEl.lastChild.textContent = live ? STATUS[st] : '투표 마감';
     lblEl.textContent = live ? 'LIVE RESULT' : 'FINAL RESULT';
     var sm = live ? 'qr' : 'done';
     if (sm !== scanMode) buildScan(sm);
-    var justRevealed = lastStatus !== null && lastStatus !== 'result' && st === 'result';
-    var sig = m === 'res' ? JSON.stringify(res.counts || {}) : '';
+    // 이 화면이 켜져 있는 동안 '결과 발표'로 바뀐 부문만 발표 연출을 한다 (새로 고침하면 다시 나오지 않는다)
+    var justRevealed = prevSt[cat.id] !== undefined && prevSt[cat.id] !== 'result' && st === 'result';
+    var sig = m === 'res' ? JSON.stringify(counts()) : '';
     if (m !== mode || sig !== resSig) {
       clear(bodyEl); listEl = null; winEl = null; mode = m; resSig = sig;
       if (m === 'live') buildLive();
@@ -915,18 +1033,18 @@ function mountScreen(root, eid){
       }
     }
     if (m === 'live') updateLive();
-    if (voterEl && voterShown !== (res.voters || 0)) { tween(voterEl, voterShown, res.voters || 0); voterShown = res.voters || 0; }
-    lastStatus = st;
+    if (voterEl && voterShown !== voters) { tween(voterEl, voterShown, voters); voterShown = voters; }
+    poll.config.categories.forEach(function(k){ prevSt[k.id] = catSt(res.state, k.id).status; });
   }
   function tick(){
     if (!alive) return;
     api.getResults(eid).then(function(r){
       if (!alive) return;
       if (!r) { clear(root); root.appendChild(h('div', { class: 'scr-msg' }, '투표 "' + eid + '"을(를) 찾을 수 없습니다. 주소의 ID를 확인해 주세요.')); poll = null; return; }
-      if (poll && r.version === poll.version) return r;
+      if (poll && r.state.cv === poll.state.cv) return r;        // 설정이 바뀌었을 때만 키비주얼까지 다시 받는다
       return api.getPoll(eid, false).then(function(p){
         if (!alive || !p) return null;
-        p.config = normalize(p.config); poll = p; res = null; build(); return r;
+        poll = p; res = null; build(); return r;
       });
     }).then(function(r){
       if (!alive || !r || !poll) return;
@@ -951,7 +1069,7 @@ function deviceId(){
   return d;
 }
 function mountVote(root, eid){
-  var alive = true, timer = null, poll = null, results = null, sel = [], busy = false, err = '', sheet = null;
+  var alive = true, timer = null, poll = null, results = null, sel = [], selCat = '', busy = false, err = '', sheet = null;
   var dev = deviceId();
   var el = h('div', { class: 'vote' });
   root.appendChild(el);
@@ -959,15 +1077,22 @@ function mountVote(root, eid){
   cleanups.push(function(){ alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); });
   document.addEventListener('visibilitychange', onVis);
 
-  function vkey(){ return 'qv-voted:' + eid + ':' + poll.round; }
-  function myVote(){ try { return JSON.parse(store.get(vkey()) || 'null'); } catch(e){ return null; } }
+  function vkey(cat){ return 'qv-voted:' + eid + ':' + cat.id + ':' + catSt(poll.state, cat.id).round; }
+  function myVote(cat){ try { return JSON.parse(store.get(vkey(cat)) || 'null'); } catch(e){ return null; } }
+  /* 지금 보여줄 부문: 화면에 떠 있는 부문이 먼저. 거기에 이미 투표했으면, 열려 있는데 아직 투표하지 않은 부문 */
+  function pickCat(){
+    var cur = curCat(poll.config, poll.state);
+    var todo = poll.config.categories.filter(function(c){ return catSt(poll.state, c.id).status === 'open' && !myVote(c); });
+    return todo.indexOf(cur) >= 0 ? cur : (todo[0] || cur);
+  }
+  function needResults(){ return poll.config.phoneResult && catSt(poll.state, pickCat().id).status === 'result'; }
   function state(title, text, icon, extra){
     return h('div', { class: 'v-state' }, h('div', { class: 'ic ' + (icon || '') }), h('h2', null, title), text ? h('p', null, text) : null, extra || null);
   }
   function bare(node){ clear(el); el.appendChild(h('div', { class: 'v-wrap' }, node)); }
-  function names(ids){ return poll.config.candidates.filter(function(x){ return ids.indexOf(x.id) >= 0; }).map(function(x){ return x.name; }); }
-  function resultView(mine){
-    var T = tally(poll.config, results.counts), box = h('div', { class: 'v-body' });
+  function names(cat, ids){ return cat.candidates.filter(function(x){ return ids.indexOf(x.id) >= 0; }).map(function(x){ return x.name; }); }
+  function resultView(cat, mine){
+    var T = tally(cat, results.counts[cat.id] || {}), box = h('div', { class: 'v-body' });
     if (!T.winners.length) box.appendChild(h('div', { class: 'wc' }, h('h2', null, '득표가 없습니다')));
     else {
       var multi = T.winners.length > 1, w = T.winners;
@@ -978,7 +1103,7 @@ function mountVote(root, eid){
     T.by.filter(function(x){ return T.winners.indexOf(x) < 0; }).forEach(function(x){
       box.appendChild(h('div', { class: 'rr' }, h('b', null, x.rank), h('span', null, x.cd.name), h('em', null, fmt(x.n))));
     });
-    var mn = mine ? names(mine) : [];
+    var mn = mine ? names(cat, mine) : [];
     if (mn.length) box.appendChild(h('div', { class: 'v-my' }, '내가 고른 후보 · ' + mn.join(', ')));
     return box;
   }
@@ -986,33 +1111,38 @@ function mountVote(root, eid){
     clear(el);
     if (!eid) { bare(state('투표 주소가 올바르지 않습니다', 'QR 코드를 다시 찍어 주세요.', 'stop')); return; }
     if (!poll) { bare(state('불러오는 중', '', 'wait')); return; }
-    var c = poll.config, mine = myVote(), st = poll.status, wrap = h('div', { class: 'v-wrap' });
+    var c = poll.config, cat = pickCat(), st = catSt(poll.state, cat.id).status, mine = myVote(cat), many = c.categories.length > 1;
+    if (selCat !== cat.id) { selCat = cat.id; sel = []; err = ''; }
+    var wrap = h('div', { class: 'v-wrap' }), showRes = st === 'result' && c.phoneResult && !!results;
     if (c.keyVisualSm) el.appendChild(h('img', { class: 'kvb', src: c.keyVisualSm, alt: '' }));
     el.appendChild(wrap);
-    var ended = st === 'closed' || st === 'result';
+    var voters = showRes ? (results.voters[cat.id] || 0) : 0;
     wrap.appendChild(h('div', { class: 'v-tt' + (c.keyVisualSm ? '' : ' nokv') },
       (!c.keyVisualSm && c.logo) ? h('img', { src: c.logo, alt: '' }) : null,
-      h('h1', null, (ended && st === 'result' && c.phoneResult && results) ? '투표가 마감되었습니다' : c.title),
-      (ended && st === 'result' && c.phoneResult && results) ? h('p', null, '총 ' + fmt(results.voters) + '명 참여') : (c.question ? h('p', null, c.question) : null)));
+      cat.title ? h('div', { class: 'v-ev' }, c.title) : null,
+      h('h1', null, (showRes && !cat.title) ? '투표가 마감되었습니다' : catName(c, cat)),
+      showRes ? h('p', null, (cat.title ? '투표 마감 · ' : '') + '총 ' + fmt(voters) + '명 참여') : (cat.question ? h('p', null, cat.question) : null)));
 
     if (st === 'result') {
-      if (c.phoneResult && results) wrap.appendChild(resultView(mine));
+      if (showRes) wrap.appendChild(resultView(cat, mine));
       else wrap.appendChild(state('투표가 마감되었습니다', '결과는 행사장 화면에서 확인해 주세요.', 'stop'));
       return;
     }
     if (mine) {
-      var nm = names(mine).map(function(x){ return h('li', null, x); });
-      wrap.appendChild(state('투표가 완료되었습니다', st === 'closed' ? '투표가 마감되었습니다. 곧 결과를 발표합니다.' : '결과는 행사장 화면에서 확인해 주세요.', '', nm.length ? h('ul', null, nm) : null));
+      var nm = names(cat, mine).map(function(x){ return h('li', null, x); });
+      wrap.appendChild(state('투표가 완료되었습니다',
+        st === 'closed' ? '투표가 마감되었습니다. 곧 결과를 발표합니다.' : (many ? '다음 부문 투표가 열리면 이 화면이 자동으로 바뀝니다.' : '결과는 행사장 화면에서 확인해 주세요.'),
+        '', nm.length ? h('ul', null, nm) : null));
       return;
     }
     if (st === 'ready') { wrap.appendChild(state('곧 투표가 시작됩니다', '이 화면을 그대로 두시면 시작과 함께 자동으로 열립니다.', 'wait')); return; }
     if (st === 'closed') { wrap.appendChild(state('투표가 마감되었습니다', '곧 결과를 발표합니다.', 'stop')); return; }
 
-    var max = Math.min(c.maxChoices, c.candidates.length), anyImg = c.candidates.some(function(x){ return x.img; });
+    var max = Math.min(cat.maxChoices, cat.candidates.length), anyImg = cat.candidates.some(function(x){ return x.img; });
     var body = h('div', { class: 'v-body' });
     body.appendChild(h('p', { class: 'v-guide' }, max > 1 ? ('최대 ' + max + '개까지 고를 수 있습니다 · 기기당 1회') : '한 곳을 골라 주세요 · 기기당 1회'));
     if (err) body.appendChild(h('div', { class: 'v-err', role: 'alert' }, err));
-    c.candidates.forEach(function(cd, i){
+    cat.candidates.forEach(function(cd, i){
       var on = sel.indexOf(cd.id) >= 0, im = null;
       if (anyImg) { im = h('span', { class: 'im' }, cd.img ? null : (cd.name || '?').slice(0, 1)); if (cd.img) im.style.backgroundImage = cssUrl(cd.img); }
       body.appendChild(h('button', { type: 'button', class: 'opt', 'aria-pressed': on ? 'true' : 'false',
@@ -1030,16 +1160,16 @@ function mountVote(root, eid){
     });
     wrap.appendChild(body);
     el.appendChild(h('div', { class: 'v-foot' },
-      h('button', { type: 'button', class: 'v-btn', disabled: !sel.length || busy, onclick: confirm },
+      h('button', { type: 'button', class: 'v-btn', disabled: !sel.length || busy, onclick: function(){ confirm(cat); } },
         sel.length ? (max > 1 ? sel.length + '개 선택 · 투표하기' : '투표하기') : '후보를 골라 주세요')));
   }
-  function confirm(){
+  function confirm(cat){
     if (!sel.length || busy) return;
-    var okBtn = h('button', { type: 'button', class: 'v-btn', onclick: submit }, '투표하기');
+    var okBtn = h('button', { type: 'button', class: 'v-btn', onclick: function(){ submit(cat); } }, '투표하기');
     sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '투표 확인', onclick: function(e){ if (e.target === sheet) closeSheet(); } },
       h('div', null,
         h('h3', null, '이대로 투표할까요?'),
-        h('div', { class: 'names' }, names(sel).join(', ')),
+        h('div', { class: 'names' }, names(cat, sel).join(', ')),
         h('p', null, '투표한 뒤에는 바꿀 수 없습니다.'),
         h('div', { class: 'acts' }, h('button', { type: 'button', class: 'v-btn sub', onclick: closeSheet }, '취소'), okBtn)));
     el.appendChild(sheet);
@@ -1047,14 +1177,14 @@ function mountVote(root, eid){
   }
   function closeSheet(){ if (sheet) { sheet.remove(); sheet = null; } }
   function missing(){ poll = null; bare(state('투표를 찾을 수 없습니다', 'QR 코드를 다시 찍어 주세요.', 'stop')); }
-  function submit(){
+  function submit(cat){
     if (busy) return;
     busy = true;
-    var choice = sel.slice();
-    api.castVote(eid, dev, choice).then(function(r){
+    var choice = sel.slice(), key = vkey(cat);
+    api.castVote(eid, cat.id, dev, choice).then(function(r){
       busy = false; closeSheet();
-      if (r === 'ok') { store.set(vkey(), JSON.stringify(choice)); err = ''; render(); schedule(); }
-      else if (r === 'already') { store.set(vkey(), '[]'); err = ''; render(); }
+      if (r === 'ok') { store.set(key, JSON.stringify(choice)); err = ''; sel = []; render(); schedule(); }
+      else if (r === 'already') { store.set(key, '[]'); err = ''; sel = []; render(); }
       else if (r === 'closed') { err = ''; load(); }
       else if (r === 'notfound') missing();
       else { err = '후보 구성이 바뀌었습니다. 다시 골라 주세요.'; sel = []; load(); }
@@ -1063,21 +1193,25 @@ function mountVote(root, eid){
       err = '전송하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; render();
     });
   }
+  /* 상태가 바뀌었을 때: 결과가 필요하면 받아 온 뒤 다시 그린다 */
+  function refresh(){
+    var next = needResults() ? api.getResults(eid).catch(function(){ return null; }) : Promise.resolve(null);
+    return next.then(function(r){
+      if (!alive || !poll) return;
+      results = r;
+      var cat = pickCat(), ids = cat.candidates.map(function(x){ return x.id; });
+      sel = sel.filter(function(x){ return ids.indexOf(x) >= 0; });
+      closeSheet(); render();
+    });
+  }
   function load(){
     return api.getPoll(eid, true).then(function(p){
       if (!alive) return;
       if (!p) { missing(); return; }
-      p.config = normalize(p.config);
-      var next = (p.status === 'result' && p.config.phoneResult) ? api.getResults(eid).catch(function(){ return null; }) : Promise.resolve(null);
-      return next.then(function(r){
-        if (!alive) return;
-        poll = p; results = r;
-        applyTheme(el, p.config);
-        document.title = p.config.title || 'QR 실시간 투표';
-        var ids = p.config.candidates.map(function(x){ return x.id; });
-        sel = sel.filter(function(x){ return ids.indexOf(x) >= 0; });
-        closeSheet(); render();
-      });
+      poll = p;
+      applyTheme(el, p.config);
+      document.title = p.config.title || 'QR 실시간 투표';
+      return refresh();
     }).catch(function(){
       if (!alive || poll) return;
       bare(state('연결 중입니다', '인터넷 연결을 확인해 주세요. 자동으로 다시 시도합니다.', 'wait'));
@@ -1087,14 +1221,19 @@ function mountVote(root, eid){
     if (!alive) return Promise.resolve();
     if (!poll) return load();
     return api.getStatus(eid).then(function(s){
-      if (!alive || !s) return;
-      if (s.version !== poll.version || s.status !== poll.status || s.round !== poll.round) return load();
+      if (!alive || !s || !poll) return;
+      if (s.state.cv !== poll.state.cv) return load();                 // 설정(후보·디자인)이 바뀌었을 때만 통째로 다시 받는다
+      if (JSON.stringify(s.state) !== JSON.stringify(poll.state)) { poll.state = s.state; return refresh(); }
     }).catch(function(){});
   }
   function schedule(){
     clearTimeout(timer);
     if (!alive) return;
-    var base = !poll ? 4000 : (poll.status === 'result' ? 30000 : (poll.status === 'closed' ? 5000 : (myVote() ? 15000 : (poll.status === 'open' ? 10000 : 6000))));
+    var base = 4000;
+    if (poll) {
+      var cat = pickCat(), st = catSt(poll.state, cat.id).status, many = poll.config.categories.length > 1;
+      base = st === 'open' ? (myVote(cat) ? (many ? 6000 : 15000) : 10000) : (st === 'result' ? (many ? 6000 : 30000) : (st === 'closed' ? 5000 : 6000));
+    }
     timer = setTimeout(function(){ check().then(schedule); }, base + Math.random() * 3000);
   }
   function onVis(){ if (!document.hidden) check().then(schedule); }
@@ -1160,7 +1299,7 @@ var KV_PC = { max: 1920, auto: true, q: .82, cap: 1200000 }, KV_SM = { max: 1200
 function mountAdmin(root, startId){
   var alive = true, timer = null, toastTimer = null;
   var pw = DEMO ? 'demo' : (sess.get('qv-pw') || '');
-  var authed = DEMO, list = [], cur = startId || '', poll = null, draft = null, dirty = false, live = null, busy = false;
+  var authed = DEMO, list = [], cur = startId || '', poll = null, draft = null, dirty = false, live = null, busy = false, ecat = '';
   var el = h('div', { class: 'adm' }), toastEl = null;
   var liveRefs = null, saveBar = null, armed = {};
   root.appendChild(el);
@@ -1180,7 +1319,8 @@ function mountAdmin(root, startId){
     var m = (e && e.message) || '';
     if (/QV_UNAUTHORIZED/.test(m)) { authed = false; sess.del('qv-pw'); pw = ''; toast('비밀번호가 맞지 않습니다.', true); render(); }
     else if (/QV_BAD_ID/.test(m)) toast('ID는 영문 소문자·숫자·하이픈 2~40자로 입력해 주세요.', true);
-    else if (/QV_BAD_STATUS|status_check/.test(m)) toast('Supabase에 업데이트 스크립트(supabase-update-1.sql)를 한 번 실행해 주세요.', true);
+    else if (/QV_BAD_CAT/.test(m)) toast('부문을 찾을 수 없습니다. 변경사항을 저장한 뒤 다시 눌러 주세요.', true);
+    else if (/QV_BAD_STATUS|status_check|Could not find the function|PGRST202|does not exist/.test(m)) toast('Supabase에 업데이트 스크립트(supabase-update-2.sql)를 한 번 실행해 주세요.', true);
     else if (/QV_BAD_CONFIG/.test(m)) toast('이미지가 너무 큽니다. 더 작은 이미지를 사용해 주세요.', true);
     else if (e && (e.status === 401 || e.status === 403)) toast('Supabase 주소 또는 키가 올바르지 않습니다. index.html 상단 설정을 확인해 주세요.', true);
     else if (/qv_|PGRST|404/.test(m)) toast('Supabase에 설정 스크립트(supabase-setup.sql)가 실행되지 않은 것 같습니다.', true);
@@ -1206,6 +1346,12 @@ function mountAdmin(root, startId){
 
   /* ---- 목록 ---- */
   function refreshList(){ return api.adminList(pw).then(function(l){ list = l || []; }); }
+  /* Supabase 에 supabase-update-2.sql 을 아직 실행하지 않았으면 저장·진행을 막는다 (예전 구조에 새 모양을 덮어쓰지 않게) */
+  function old(){
+    var o = (poll && poll.legacy) || (list.length && list[0].cats === undefined);
+    if (o) toast('먼저 Supabase에 업데이트 스크립트(supabase-update-2.sql)를 한 번 실행해 주세요.', true);
+    return !!o;
+  }
   function afterList(){
     if (cur && !list.some(function(x){ return x.id === cur; })) cur = '';
     if (!cur && list.length) cur = list[0].id;
@@ -1218,7 +1364,7 @@ function mountAdmin(root, startId){
     api.getPoll(id, false).then(function(p){
       if (!alive) return;
       if (!p) { cur = ''; poll = null; draft = null; render(); return; }
-      p.config = normalize(p.config); poll = p; draft = clone(p.config); dirty = false; live = null;
+      poll = p; draft = clone(p.config); dirty = false; live = null; ecat = curCat(p.config, p.state).id;
       render(); pollLive();
     }).catch(fail);
   }
@@ -1229,34 +1375,50 @@ function mountAdmin(root, startId){
     api.getResults(id).then(function(r){
       if (!alive || id !== cur || !r) return;
       live = r;
-      if (poll && r.status !== poll.status) { poll.status = r.status; render(); } else updateLive();
+      if (poll && JSON.stringify(r.state) !== JSON.stringify(poll.state)) {
+        var cfgChanged = r.state.cv !== poll.state.cv;
+        poll.state = r.state;
+        if (cfgChanged && !dirty) { select(id); return; }       // 다른 곳에서 설정을 바꿨다
+        render();
+      } else updateLive();
     }).catch(function(){}).then(function(){ if (alive) timer = setTimeout(pollLive, 2000); });
   }
 
   /* ---- 동작 ---- */
   function setDirty(){ if (!dirty) { dirty = true; updateSaveBar(); } }
   function save(){
-    if (busy || !draft) return Promise.resolve();
-    var cfg = normalize(draft);
-    if (!cfg.title.trim()) { toast('제목을 입력해 주세요.', true); return Promise.resolve(); }
-    cfg.candidates = cfg.candidates.filter(function(c){ return c.name.trim(); });
-    if (cfg.candidates.length < 2) { toast('이름이 있는 후보가 2개 이상 필요합니다.', true); return Promise.resolve(); }
-    if (cfg.maxChoices > cfg.candidates.length) cfg.maxChoices = cfg.candidates.length;
+    if (busy || !draft || old()) return Promise.resolve();
+    var cfg = normalize(draft), many = cfg.categories.length > 1, bad = '';
+    if (!cfg.title.trim()) { toast('행사 이름을 입력해 주세요.', true); return Promise.resolve(); }
+    cfg.categories.forEach(function(c, i){
+      c.candidates = c.candidates.filter(function(x){ return x.name.trim(); });
+      if (many && !c.title.trim()) bad = bad || ((i + 1) + '번째 부문의 이름을 입력해 주세요.');
+      else if (c.candidates.length < 2) bad = bad || ((c.title ? '"' + c.title + '" 부문에 ' : '') + '이름이 있는 후보가 2개 이상 필요합니다.');
+      if (c.maxChoices > c.candidates.length) c.maxChoices = Math.max(1, c.candidates.length);
+    });
+    if (bad) { toast(bad, true); return Promise.resolve(); }
     busy = true;
     return api.adminSave(pw, cur, cfg).then(function(p){
       busy = false;
-      p.config = normalize(p.config); poll = p; draft = clone(p.config); dirty = false;
+      poll = p; draft = clone(p.config); dirty = false;
+      if (!draft.categories.some(function(c){ return c.id === ecat; })) ecat = curCat(p.config, p.state).id;
       toast('저장했습니다. 메인 화면과 휴대폰에 바로 반영됩니다.');
       return refreshList();
     }).then(render).catch(fail);
   }
   function setStatus(s){
-    if (busy) return;
+    if (busy || old()) return;
     var go2 = function(){
       busy = true;
-      api.adminStatus(pw, cur, s).then(function(){ busy = false; poll.status = s; return refreshList(); }).then(render).catch(fail);
+      api.adminStatus(pw, cur, curCat(poll.config, poll.state).id, s).then(function(r){ busy = false; poll.state = r.state; return refreshList(); }).then(render).catch(fail);
     };
     if (dirty) save().then(function(){ if (!dirty) go2(); }); else go2();
+  }
+  /* 목록에서 부문을 고르면 메인 화면과 휴대폰이 바로 그 부문으로 바뀐다 */
+  function showCat(id){
+    if (busy || id === curCat(poll.config, poll.state).id || old()) return;
+    busy = true;
+    api.adminShow(pw, cur, id).then(function(r){ busy = false; poll.state = r.state; if (!dirty) ecat = id; return refreshList(); }).then(render).catch(fail);
   }
   function twoStep(key, btn, label, fn){
     if (armed[key]) { armed[key] = false; fn(); return; }
@@ -1269,6 +1431,7 @@ function mountAdmin(root, startId){
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id)) { toast('ID는 영문 소문자·숫자·하이픈 2~40자로 입력해 주세요.', true); return; }
     if (list.some(function(x){ return x.id === id; })) { toast('이미 있는 ID입니다. 다른 ID를 입력해 주세요.', true); return; }
     if (!title) { toast('제목을 입력해 주세요.', true); return; }
+    if (old()) return;
     if (dirty && !armed.leave) { armed.leave = 'new'; toast('저장하지 않은 변경이 있습니다. 한 번 더 누르면 버리고 새로 만듭니다.', true); return; }
     api.adminSave(pw, id, defaultConfig(title)).then(function(){ dirty = false; cur = id; return refreshList(); }).then(function(){ armed = {}; select(id); }).catch(fail);
   }
@@ -1292,7 +1455,7 @@ function mountAdmin(root, startId){
         list.length ? h('ul', { class: 'ev-list' }, list.map(function(x){
           return h('li', null, h('button', { type: 'button', class: x.id === cur ? 'on' : '', onclick: function(){ select(x.id); } },
             h('span', { class: 't' }, x.title || x.id),
-            h('span', { class: 'm' }, h('span', { class: 'pill ' + x.status }, STATUS[x.status]), x.id)));
+            h('span', { class: 'm' }, h('span', { class: 'pill ' + x.status }, STATUS[x.status] || ''), (x.cats > 1 ? '부문 ' + x.cats + '개 · ' : '') + x.id)));
         })) : h('p', { class: 'empty' }, '아직 만든 투표가 없습니다.')),
       h('form', { class: 'card stack', onsubmit: function(e){ e.preventDefault(); create(idIn, titleIn); } },
         h('h2', null, '새 투표 만들기'),
@@ -1302,7 +1465,11 @@ function mountAdmin(root, startId){
 
     var main = h('div', null);
     if (!poll || !draft) main.appendChild(h('div', { class: 'card empty' }, '왼쪽에서 투표를 고르거나 새로 만들어 주세요.'));
-    else { main.appendChild(liveCard()); main.appendChild(infoCard()); main.appendChild(candCard()); main.appendChild(designCard()); main.appendChild(dangerCard()); }
+    else {
+      if (poll.legacy) main.appendChild(h('div', { class: 'card', role: 'alert', style: { borderColor: 'var(--warn)', fontWeight: '700' } },
+        'Supabase 업데이트가 필요합니다. SQL Editor에서 supabase-update-2.sql 을 한 번 실행한 뒤 이 페이지를 새로 고쳐 주세요. 그 전까지는 저장·진행 버튼이 동작하지 않습니다.'));
+      main.appendChild(liveCard()); main.appendChild(infoCard()); main.appendChild(catCard()); main.appendChild(designCard()); main.appendChild(dangerCard());
+    }
     el.appendChild(h('div', { class: 'adm-grid' }, side, main));
 
     if (poll && draft) {
@@ -1319,7 +1486,8 @@ function mountAdmin(root, startId){
   }
 
   function liveCard(){
-    var st = poll.status, screenUrl = linkFor('screen', cur), voteUrl = linkFor('vote', cur);
+    var cfg = poll.config, cat = curCat(cfg, poll.state), st = catSt(poll.state, cat.id).status, many = cfg.categories.length > 1;
+    var screenUrl = linkFor('screen', cur), voteUrl = linkFor('vote', cur);
     function copyBtn(input){
       return h('button', { class: 'btn sm', type: 'button', onclick: function(){
         var done = function(){ toast('주소를 복사했습니다.'); };
@@ -1329,7 +1497,20 @@ function mountAdmin(root, startId){
     }
     var sIn = h('input', { class: 'in', id: 'url-screen', readonly: true, value: screenUrl, 'aria-label': '메인 화면 주소' });
     var vIn = h('input', { class: 'in', id: 'url-vote', readonly: true, value: voteUrl, 'aria-label': '투표 주소' });
-    liveRefs = { voters: h('b', null, '0'), votes: h('b', null, '0'), mini: h('div', { class: 'mini' }) };
+    liveRefs = { voters: h('b', null, '0'), votes: h('b', null, '0'), mini: h('div', { class: 'mini' }), per: {} };
+
+    var catList = null;
+    if (many) {
+      catList = h('div', null,
+        h('div', { class: 'cat-list' }, cfg.categories.map(function(c){
+          var s2 = catSt(poll.state, c.id).status, on = c.id === cat.id, v = h('span', { class: 'v' }, '0명');
+          liveRefs.per[c.id] = v;
+          return h('button', { type: 'button', class: 'cat-it' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-cat': c.id, onclick: function(){ showCat(c.id); } },
+            h('span', { class: 'dot' }), h('span', { class: 't' }, c.title || '(이름 없는 부문)'),
+            on ? h('span', { class: 'now' }, '화면 표시 중') : h('span'), h('span', { class: 'pill ' + s2 }, STATUS[s2]), v);
+        })),
+        h('p', { class: 'hint' }, '부문을 누르면 메인 화면과 참가자 휴대폰이 바로 그 부문으로 바뀝니다.'));
+    }
     var btns = h('div', { class: 'inline' });
     function B(cls, label, to){ btns.appendChild(h('button', { class: 'btn ' + cls, type: 'button', onclick: function(){ setStatus(to); } }, label)); }
     if (st === 'ready') B('go', '투표 시작', 'open');
@@ -1339,20 +1520,29 @@ function mountAdmin(root, startId){
     if (st !== 'ready') B('', '대기 상태로', 'ready');
     var NEXT = { ready: '[투표 시작]을 누르면 참가자 휴대폰이 자동으로 열립니다.', open: '[투표 마감]을 누르면 투표가 막히고 메인 화면의 득표수가 가려집니다.',
       closed: '[결과 발표]를 누르는 순간 메인 화면에 1위가 뜹니다. 사회자 멘트에 맞춰 눌러 주세요.', result: '메인 화면에 1위가 떠 있습니다.' };
-    var resetBtn = h('button', { class: 'btn', type: 'button', onclick: function(){
-      twoStep('reset', resetBtn, '정말 초기화 (득표 전부 삭제)', function(){
-        busy = true;
-        api.adminReset(pw, cur).then(function(){ busy = false; live = null; toast('득표를 초기화했습니다. 참가자는 다시 투표할 수 있습니다.'); return refreshList(); }).then(render).catch(fail);
-      });
-    } }, '득표 초기화');
-    btns.appendChild(resetBtn);
+    function resetter(key, label, sure, catId, msg){
+      var b2 = h('button', { class: 'btn', type: 'button', onclick: function(){
+        twoStep(key, b2, sure, function(){
+          if (old()) return;
+          busy = true;
+          api.adminReset(pw, cur, catId).then(function(r){ busy = false; live = null; poll.state = r.state; toast(msg); return refreshList(); }).then(render).catch(fail);
+        });
+      } }, label);
+      return b2;
+    }
+    btns.appendChild(resetter('reset', many ? '이 부문 득표 초기화' : '득표 초기화', '정말 초기화 (득표 삭제)', cat.id, '득표를 초기화했습니다. 참가자는 다시 투표할 수 있습니다.'));
+    if (many) btns.appendChild(resetter('resetall', '모든 부문 초기화', '정말 모든 부문 초기화', null, '모든 부문의 득표를 초기화했습니다.'));
+    var others = cfg.categories.filter(function(c){ return c.id !== cat.id && catSt(poll.state, c.id).status === 'open'; });
 
     return h('section', { class: 'card' },
       h('div', { class: 'inline', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: '0' } }, '진행'), h('span', { class: 'pill ' + st }, STATUS[st])),
       h('div', { class: 'live', style: { marginTop: '12px' } },
         h('div', null,
+          catList,
+          many ? h('h3', null, '화면에 띄운 부문 · ' + (cat.title || '(이름 없는 부문)')) : null,
           btns,
           h('p', { class: 'hint', style: { marginTop: '10px' } }, NEXT[st]),
+          others.length ? h('p', { class: 'hint', style: { color: 'var(--warn)', fontWeight: '700' } }, '다른 부문이 아직 투표 중입니다 · ' + others.map(function(c){ return c.title; }).join(', ')) : null,
           h('div', { class: 'live-nums' }, h('div', null, liveRefs.voters, h('span', null, ' 명 참여')), h('div', null, liveRefs.votes, h('span', null, ' 표'))),
           liveRefs.mini,
           h('div', { class: 'stack', style: { marginTop: '14px' } },
@@ -1366,12 +1556,13 @@ function mountAdmin(root, startId){
   }
   function updateLive(){
     if (!liveRefs || !poll) return;
-    var counts = (live && live.counts) || {}, total = 0, max = 0;
-    poll.config.candidates.forEach(function(c){ var n = counts[c.id] || 0; total += n; if (n > max) max = n; });
-    liveRefs.voters.textContent = fmt(live ? live.voters : 0);
+    var cat = curCat(poll.config, poll.state), counts = (live && live.counts[cat.id]) || {}, total = 0, max = 0;
+    cat.candidates.forEach(function(c){ var n = counts[c.id] || 0; total += n; if (n > max) max = n; });
+    liveRefs.voters.textContent = fmt(live ? (live.voters[cat.id] || 0) : 0);
     liveRefs.votes.textContent = fmt(total);
+    Object.keys(liveRefs.per).forEach(function(id){ liveRefs.per[id].textContent = fmt(live ? (live.voters[id] || 0) : 0) + '명'; });
     clear(liveRefs.mini);
-    poll.config.candidates.forEach(function(c){
+    cat.candidates.forEach(function(c){
       var n = counts[c.id] || 0;
       liveRefs.mini.appendChild(h('div', null, h('span', { class: 'n' }, c.name), h('span', { class: 'b' }, h('i', { style: { width: (max ? n / max * 100 : 0) + '%' } })), h('span', { class: 'c' }, fmt(n))));
     });
@@ -1384,21 +1575,32 @@ function mountAdmin(root, startId){
     return h('label', { class: 'field', for: id }, h('span', null, label), input, opt.help ? h('small', null, opt.help) : null);
   }
   function infoCard(){
-    var mc = h('select', { class: 'in', id: 'f-max', onchange: function(){ draft.maxChoices = parseInt(mc.value, 10) || 1; setDirty(); } },
-      [1, 2, 3, 4, 5].map(function(n){ return h('option', { value: String(n) }, n === 1 ? '1개 (기본)' : n + '개까지'); }));
-    mc.value = String(Math.min(5, draft.maxChoices));
     return h('section', { class: 'card stack' },
       h('h2', { style: { margin: '0' } }, '기본 정보'),
       h('div', { class: 'row2' },
         h('label', { class: 'field', for: 'f-id' }, h('span', null, 'ID'), h('input', { class: 'in', id: 'f-id', readonly: true, value: cur })),
-        h('label', { class: 'field', for: 'f-max' }, h('span', null, '한 사람이 고를 수 있는 후보 수'), mc)),
-      text('f-title', '제목', 'title', { max: 60 }),
-      text('f-q', '안내 문구 (제목 아래)', 'question', { max: 100 }),
+        text('f-title', '행사 이름', 'title', { max: 60 })),
       text('f-qr', 'QR 옆 안내 문구', 'qrNote', { max: 40 }));
   }
-  function candCard(){
-    var wrap = h('div', { class: 'stack', style: { gap: '8px' } });
-    draft.candidates.forEach(function(c, i){
+  /* 부문과 후보 편집: 여기서 탭을 눌러도 메인 화면은 바뀌지 않는다 (화면 전환은 위 '진행'의 목록에서) */
+  function catCard(){
+    var cats = draft.categories, cat = cats.filter(function(c){ return c.id === ecat; })[0] || cats[0], idx = cats.indexOf(cat), many = cats.length > 1;
+    ecat = cat.id;
+    var tabs = h('div', { class: 'tabs' }, cats.map(function(c, i){
+      return h('button', { type: 'button', class: 'tab' + (c.id === ecat ? ' on' : ''), onclick: function(){ ecat = c.id; render(); } }, c.title || ('부문 ' + (i + 1)));
+    }), h('button', { type: 'button', class: 'tab add', onclick: function(){
+      var n = newCat(''); cats.push(n); ecat = n.id; setDirty(); render();
+      var f = document.getElementById('k-title'); if (f) f.focus();
+    } }, '+ 부문 추가'));
+    var kt = h('input', { class: 'in', id: 'k-title', value: cat.title, maxlength: '40', placeholder: many ? '예: 기술 이야기' : '부문이 하나뿐이면 비워 두어도 됩니다',
+      oninput: function(){ cat.title = kt.value; setDirty(); var t = tabs.children[idx]; if (t) t.textContent = cat.title || ('부문 ' + (idx + 1)); } });
+    var kq = h('input', { class: 'in', id: 'k-q', value: cat.question, maxlength: '100', oninput: function(){ cat.question = kq.value; setDirty(); } });
+    var mc = h('select', { class: 'in', id: 'f-max', onchange: function(){ cat.maxChoices = parseInt(mc.value, 10) || 1; setDirty(); } },
+      [1, 2, 3, 4, 5].map(function(n){ return h('option', { value: String(n) }, n === 1 ? '1개 (기본)' : n + '개까지'); }));
+    mc.value = String(Math.min(5, cat.maxChoices));
+
+    var wrap = h('div', { class: 'stack', style: { gap: '8px' } }), list = cat.candidates;
+    list.forEach(function(c, i){
       var file = h('input', { type: 'file', accept: 'image/*', hidden: true, id: 'c-img-' + i, onchange: function(){
         var f = file.files[0]; if (!f) return;
         scaleImage(f, { max: 360, square: true, type: 'image/jpeg', q: .82 }).then(function(u){ c.img = u; setDirty(); render(); }).catch(function(e){ toast(e.message, true); });
@@ -1407,23 +1609,37 @@ function mountAdmin(root, startId){
       if (c.img) ph.style.backgroundImage = cssUrl(c.img);
       var nm = h('input', { class: 'in', id: 'c-nm-' + i, value: c.name, maxlength: '40', placeholder: '후보 이름', 'aria-label': (i + 1) + '번 후보 이름', oninput: function(){ c.name = nm.value; setDirty(); } });
       var ds = h('input', { class: 'in d', id: 'c-ds-' + i, value: c.desc, maxlength: '60', placeholder: '설명 (선택)', 'aria-label': (i + 1) + '번 후보 설명', oninput: function(){ c.desc = ds.value; setDirty(); } });
-      function move(d){ var j = i + d; if (j < 0 || j >= draft.candidates.length) return; draft.candidates.splice(j, 0, draft.candidates.splice(i, 1)[0]); setDirty(); render(); }
+      function move(d){ var j = i + d; if (j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); setDirty(); render(); }
       wrap.appendChild(h('div', { class: 'cand' }, ph, nm, ds,
         h('div', { class: 'ops' },
           h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': '위로', disabled: i === 0, onclick: function(){ move(-1); } }, '↑'),
-          h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': '아래로', disabled: i === draft.candidates.length - 1, onclick: function(){ move(1); } }, '↓'),
+          h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': '아래로', disabled: i === list.length - 1, onclick: function(){ move(1); } }, '↓'),
           c.img ? h('button', { class: 'btn sm ghost', type: 'button', onclick: function(){ c.img = ''; setDirty(); render(); } }, '이미지 빼기') : null,
-          h('button', { class: 'btn sm ghost', type: 'button', onclick: function(){ draft.candidates.splice(i, 1); setDirty(); render(); } }, '삭제'))));
+          h('button', { class: 'btn sm ghost', type: 'button', onclick: function(){ list.splice(i, 1); setDirty(); render(); } }, '삭제'))));
     });
+    function moveCat(d){ var j = idx + d; if (j < 0 || j >= cats.length) return; cats.splice(j, 0, cats.splice(idx, 1)[0]); setDirty(); render(); }
+    var delBtn = h('button', { class: 'btn sm', type: 'button', onclick: function(){
+      twoStep('delcat', delBtn, '정말 이 부문 삭제', function(){ cats.splice(idx, 1); ecat = cats[Math.max(0, idx - 1)].id; setDirty(); render(); });
+    } }, '이 부문 삭제');
     return h('section', { class: 'card stack' },
+      h('h2', { style: { margin: '0' } }, '부문과 후보'),
+      tabs,
+      h('div', { class: 'row3' },
+        h('label', { class: 'field', for: 'k-title' }, h('span', null, '부문 이름'), kt),
+        h('label', { class: 'field', for: 'k-q' }, h('span', null, '안내 문구 (부문 이름 아래)'), kq),
+        h('label', { class: 'field', for: 'f-max' }, h('span', null, '한 사람이 고를 수 있는 후보 수'), mc)),
       h('div', { class: 'inline', style: { justifyContent: 'space-between' } },
-        h('h2', { style: { margin: '0' } }, '후보 (' + draft.candidates.length + ')'),
+        h('h3', { style: { margin: '0', fontSize: '14px' } }, '후보 (' + list.length + ')'),
         h('button', { class: 'btn sm', type: 'button', onclick: function(){
-          draft.candidates.push({ id: uid(), name: '', desc: '', img: '' }); setDirty(); render();
-          var last = document.getElementById('c-nm-' + (draft.candidates.length - 1)); if (last) last.focus();
+          list.push({ id: uid(), name: '', desc: '', img: '' }); setDirty(); render();
+          var last = document.getElementById('c-nm-' + (list.length - 1)); if (last) last.focus();
         } }, '+ 후보 추가')),
       wrap,
-      h('p', { class: 'hint' }, '투표 중에 후보를 삭제하면 그 후보가 받은 표는 화면에서 빠집니다. 메인 화면은 8개까지 한 줄, 9개부터 두 줄로 보입니다.'));
+      many ? h('div', { class: 'inline' },
+        h('button', { class: 'btn sm', type: 'button', disabled: idx === 0, onclick: function(){ moveCat(-1); } }, '← 부문 앞으로'),
+        h('button', { class: 'btn sm', type: 'button', disabled: idx === cats.length - 1, onclick: function(){ moveCat(1); } }, '부문 뒤로 →'),
+        delBtn) : null,
+      h('p', { class: 'hint' }, '여기서 탭을 눌러도 메인 화면은 바뀌지 않습니다. 투표 중에 후보를 삭제하면 그 후보가 받은 표는 화면에서 빠집니다. 메인 화면은 후보 8개까지 한 줄, 9개부터 두 줄로 보입니다.'));
   }
   function imgField(label, key, o){
     function done(){ setDirty(); render(); }
